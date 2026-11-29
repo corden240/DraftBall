@@ -207,7 +207,7 @@ void SimGame(struct game_data* game_data)
 				else
 					team_with_ball = 1;
 			}
-			ShowSeasonSimScreen(game_data, 2, plays_per_quarter_in_sim); // TODO: set back to 400
+			ShowSeasonSimScreen(game_data, 300, plays_per_quarter_in_sim);
 		}
 	}
 	game_data->quarter--;

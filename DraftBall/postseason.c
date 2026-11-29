@@ -19,6 +19,10 @@ void SetupTeamDataSeasonGameOtherTeam(
 	int team_2_id);
 void SimGameOtherTeam(struct game_data* game_data);
 void RegularSeasonLeaderboardMenu(struct season_data* season_data);
+void ResetScreen();;
+
+
+
 
 #define PLAYOFF_TEAMS_PER_CONFERENCE 8
 #define PLAYOFF_GAMES_PER_CONFERENCE (PLAYOFF_TEAMS_PER_CONFERENCE / 2)
@@ -262,8 +266,12 @@ static void PrintBracketEntry(
 	const struct playoff_team* team,
 	int score,
 	bool score_available,
-	bool right_side)
+	bool show_seed,
+	bool right_side,
+	int player_team_id)
 {
+	HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+	SetConsoleTextAttribute(hConsole, CONSOLE_TEXT_WHITE);
 	SetBracketCursor(x, y);
 	if (team->seed == 0)
 	{
@@ -272,19 +280,35 @@ static void PrintBracketEntry(
 	}
 
 	const char* name = default_league.teams[team->team_id].name;
+	const struct team_data* team_data = &default_league.teams[team->team_id];
+	WORD name_attributes = (WORD)team_data->colour;
+	if (team->team_id == player_team_id)
+		name_attributes = (WORD)(team_data->colour << 4);
 	if (right_side)
 	{
 		if (score_available)
 			printf("%2d", score);
 		else
 			printf("  ");
-		printf(" %-*.*s", TEAM_NAME_FIELD_WIDTH,
-			TEAM_NAME_FIELD_WIDTH, name);
+		printf(" ");
+		SetConsoleTextAttribute(hConsole, name_attributes);
+		if (show_seed)
+			printf("%.*s%d", TEAM_NAME_FIELD_WIDTH, name, team->seed);
+		else
+			printf("%-*.*s", TEAM_NAME_FIELD_WIDTH,
+				TEAM_NAME_FIELD_WIDTH, name);
+		SetConsoleTextAttribute(hConsole, CONSOLE_TEXT_WHITE);
 	}
 	else
 	{
-		printf("%-*.*s", TEAM_NAME_FIELD_WIDTH,
-			TEAM_NAME_FIELD_WIDTH, name);
+		SetConsoleTextAttribute(hConsole, name_attributes);
+		if (show_seed)
+			printf("%d%-*.*s", team->seed, TEAM_NAME_FIELD_WIDTH,
+				TEAM_NAME_FIELD_WIDTH, name);
+		else
+			printf("%-*.*s", TEAM_NAME_FIELD_WIDTH,
+				TEAM_NAME_FIELD_WIDTH, name);
+		SetConsoleTextAttribute(hConsole, CONSOLE_TEXT_WHITE);
 		if (score_available)
 			printf("%2d", score);
 		else
@@ -297,36 +321,42 @@ static void PrintBracketGame(
 	const struct playoff_game* game,
 	int away_y,
 	int home_y,
-	bool right_side)
+	bool right_side,
+	int player_team_id)
 {
 	if (!game->played)
 	{
 		const struct playoff_team placeholder = { 0 };
 		PrintBracketEntry(x, away_y,
 			game->away.seed != 0 ? &game->away : &placeholder,
-		game->away_score, game->away.seed != 0, right_side);
+		game->away_score, game->away.seed != 0, false, right_side,
+		player_team_id);
 		PrintBracketEntry(x, home_y,
 			game->home.seed != 0 ? &game->home : &placeholder,
-		game->home_score, game->home.seed != 0, right_side);
+		game->home_score, game->home.seed != 0, false, right_side,
+		player_team_id);
 		return;
 	}
 
 	PrintBracketEntry(x, away_y, &game->away, game->away_score,
-		true, right_side);
+		true, false, right_side, player_team_id);
 	PrintBracketEntry(x, home_y, &game->home, game->home_score,
-		true, right_side);
+		true, false, right_side, player_team_id);
 }
 
 static void ShowPlayoffRound(
 	int round,
 	const struct playoff_game afc_rounds[3][PLAYOFF_GAMES_PER_CONFERENCE],
 	const struct playoff_game nfc_rounds[3][PLAYOFF_GAMES_PER_CONFERENCE],
-	const struct playoff_game* championship)
+	const struct playoff_game* championship,
+	int player_team_id)
 {
-	system("cls");
+	ResetScreen();
 	ShowMenuTitle();
 	SetBracketCursor(0, 8);
-	printf("             AFC                                                     NFC       \r\n");
+	printf("\r\n              AFC                                                                           NFC       \r\n");
+	printf("   Divisional     Conf Semi     Conf Final        Superbowl        Conf Final     Conf Semi       Divisional");
+
 	// Divisional   Conf Semi   Conf Final    Superbowl   Conf Final   Conf Semi   Divisional
 	// 
 	//  Seed 8 x																	x Seed 8
@@ -341,13 +371,9 @@ static void ShowPlayoffRound(
 	// 	Seed 6 x																	x Seed 6
 	// 	Seed 3 y																	y Seed 3
 
-	const int column_x[7] = { 3, 17, 31, 45, 59, 73, 87 };
-	const char* headings[7] = {
-		"Divisional", "Conf Semi", "Conf Final", "Superbowl",
-		"Conf Final", "Conf Semi", "Divisional"
-	};
+	const int column_x[7] = { 1, 17, 31, 48, 65, 79, 95 };
 	const int seed_rows[PLAYOFF_TEAMS_PER_CONFERENCE] = {
-		12, 18, 21, 15, 14, 20, 17, 11
+		12, 13, 15, 16, 20, 21, 23, 24
 	};
 	const int opening_game_for_seed[PLAYOFF_TEAMS_PER_CONFERENCE] = {
 		0, 2, 3, 1, 1, 3, 2, 0
@@ -355,14 +381,6 @@ static void ShowPlayoffRound(
 	const int opening_seed_for_row[PLAYOFF_TEAMS_PER_CONFERENCE] = {
 		8, 1, 5, 4, 7, 2, 6, 3
 	};
-
-	for (int column = 0; column < 7; column++)
-	{
-		SetBracketCursor(column_x[column], 9);
-		printf("%-*.*s", TEAM_NAME_FIELD_WIDTH,
-			TEAM_NAME_FIELD_WIDTH, headings[column]);
-	}
-
 
 	for (int row = 0; row < PLAYOFF_TEAMS_PER_CONFERENCE; row++)
 	{
@@ -380,37 +398,35 @@ static void ShowPlayoffRound(
 			? nfc_game->away_score : nfc_game->home_score;
 		int y = seed_rows[row];
 		PrintBracketEntry(column_x[0], y, afc_team, afc_score,
-			afc_game->played, false);
+			afc_game->played, true, false, player_team_id);
 		PrintBracketEntry(column_x[6], y, nfc_team, nfc_score,
-			nfc_game->played, true);
+			nfc_game->played, true, true, player_team_id);
 	}
 
-	PrintBracketGame(column_x[1], &afc_rounds[1][0], 13, 16,
-		false);
-	PrintBracketGame(column_x[1], &afc_rounds[1][1], 19, 22,
-		false);
-	PrintBracketGame(column_x[5], &nfc_rounds[1][0], 13, 16,
-		true);
-	PrintBracketGame(column_x[5], &nfc_rounds[1][1], 19, 22,
-		true);
-	PrintBracketGame(column_x[2], &afc_rounds[2][0], 14, 20,
-		false);
-	PrintBracketGame(column_x[4], &nfc_rounds[2][0], 14, 20,
-		true);
+	PrintBracketGame(column_x[1], &afc_rounds[1][0], 13, 14,
+		false, player_team_id);
+	PrintBracketGame(column_x[1], &afc_rounds[1][1], 21, 22,
+		false, player_team_id);
+	PrintBracketGame(column_x[5], &nfc_rounds[1][0], 13, 14,
+		true, player_team_id);
+	PrintBracketGame(column_x[5], &nfc_rounds[1][1], 21, 22,
+		true, player_team_id);
+	PrintBracketGame(column_x[2], &afc_rounds[2][0], 17, 18,
+		false, player_team_id);
+	PrintBracketGame(column_x[4], &nfc_rounds[2][0], 17, 18,
+		true, player_team_id);
 
-	if (championship->played)
-	{
-		PrintBracketEntry(column_x[3], 15, &championship->away,
-			championship->away_score, true, false);
-		PrintBracketEntry(column_x[4], 19, &championship->home,
-			championship->home_score, true, true);
-	}
-	else
-	{
-		const struct playoff_team placeholder = { 0 };
-		PrintBracketEntry(column_x[3], 15, &placeholder, 0, false, false);
-		PrintBracketEntry(column_x[4], 19, &placeholder, 0, false, true);
-	}
+	const struct playoff_team placeholder = { 0 };
+	const struct playoff_team* championship_away = championship->away.seed != 0
+		? &championship->away : &placeholder;
+	const struct playoff_team* championship_home = championship->home.seed != 0
+		? &championship->home : &placeholder;
+	PrintBracketEntry(column_x[3], 17, championship_away,
+		championship->away_score, championship->played, false, false,
+		player_team_id);
+	PrintBracketEntry(column_x[3], 18, championship_home,
+		championship->home_score, championship->played, false, false,
+		player_team_id);
 	(void)round;
 }
 
@@ -430,8 +446,8 @@ static void ShowPostseasonActionOptions(int current_menu_selection)
 		"Quit"
 	};
 	HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-	SetBracketCursor(0, 23);
-	printf("\r\n          ");
+	SetBracketCursor(0, 25);
+	printf("\r\n                   ");
 	for (int i = 0; i < POSTSEASON_MENU_OPTION_COUNT; i++)
 	{
 		if (i == current_menu_selection)
@@ -454,9 +470,11 @@ static int GetPostseasonAction(
 	const struct playoff_game* championship)
 {
 	int current_menu_selection = 0;
+	system("cls");
 	for (;;)
 	{
-		ShowPlayoffRound(round, afc_rounds, nfc_rounds, championship);
+		ShowPlayoffRound(round, afc_rounds, nfc_rounds, championship,
+			season_data->team_1_id);
 		ShowPostseasonActionOptions(current_menu_selection);
 		int key = getch();
 
@@ -484,7 +502,10 @@ static int GetPostseasonAction(
 			if (current_menu_selection == 1)
 				return POSTSEASON_SIMULATE_ROUND;
 			if (current_menu_selection == 2)
+			{
 				RegularSeasonLeaderboardMenu(season_data);
+				system("cls");
+			}
 			else
 				return POSTSEASON_QUIT;
 		}
@@ -495,10 +516,11 @@ static void ShowPlayoffRoundResults(
 	int round,
 	const struct playoff_game afc_rounds[3][PLAYOFF_GAMES_PER_CONFERENCE],
 	const struct playoff_game nfc_rounds[3][PLAYOFF_GAMES_PER_CONFERENCE],
-	const struct playoff_game* championship)
+	const struct playoff_game* championship,
+	int player_team_id)
 {
-	ShowPlayoffRound(round, afc_rounds, nfc_rounds, championship);
-	getch();
+	ShowPlayoffRound(round, afc_rounds, nfc_rounds, championship,
+		player_team_id);
 }
 
 
@@ -553,18 +575,20 @@ void PlayPostSeason(struct season_data* season_data)
 			ResolvePlayoffGame(season_data, &nfc_rounds[round][i], user_plays);
 		}
 
-		ShowPlayoffRoundResults(
-			round, afc_rounds, nfc_rounds, &championship);
-		if (round < 2)
-		{
-			BuildNextRound(afc_rounds[round], game_count, afc_rounds[round + 1]);
-			BuildNextRound(nfc_rounds[round], game_count, nfc_rounds[round + 1]);
-		}
-		else
+		if (round == 2)
 		{
 			championship = CreatePlayoffGame(
 				GetPlayoffWinner(&afc_rounds[round][0]),
 				GetPlayoffWinner(&nfc_rounds[round][0]));
+		}
+
+		ShowPlayoffRoundResults(
+			round, afc_rounds, nfc_rounds, &championship,
+			season_data->team_1_id);
+		if (round < 2)
+		{
+			BuildNextRound(afc_rounds[round], game_count, afc_rounds[round + 1]);
+			BuildNextRound(nfc_rounds[round], game_count, nfc_rounds[round + 1]);
 		}
 	}
 
@@ -576,8 +600,9 @@ void PlayPostSeason(struct season_data* season_data)
 			(championship.away.team_id == season_data->team_1_id ||
 			 championship.home.team_id == season_data->team_1_id);
 		ResolvePlayoffGame(season_data, &championship, user_plays);
-		ShowPlayoffRoundResults(3, afc_rounds, nfc_rounds, &championship);
-		printf("\r\n%s are the champions!\r\n",
+		ShowPlayoffRoundResults(3, afc_rounds, nfc_rounds, &championship,
+			season_data->team_1_id);
+		printf("\r\n\r\n\r\n\r\n\r\n\r\n\r\n                                         %s are the champions!\r\n                                                                                                          ",
 			default_league.teams[GetPlayoffWinner(&championship).team_id].name);
 		getch();
 	}

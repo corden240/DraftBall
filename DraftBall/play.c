@@ -2690,8 +2690,10 @@ void EndOfQuarter(struct game_data* game_data)
 		game_data->team_1_timeouts_remaining = TIMEOUTS_PER_TEAM_PER_HALF;
 		game_data->team_2_timeouts_remaining = TIMEOUTS_PER_TEAM_PER_HALF;
 
-		game_data->team_in_possession = (game_data->team_started_with_possession - 1) ? 2 : 1; // team that started 1st half in possession needs ball to kickoff to the other team.
-		game_data->team_not_in_possession = (game_data->team_started_with_possession - 1) ? 1 : 2; // other team is receiving
+		game_data->team_in_possession = game_data->team_started_with_possession == 1 ? 2 : 1;
+		game_data->team_not_in_possession = game_data->team_started_with_possession;
+
+		/* Use team_not_in_possession for the second-half receiver announcement. */
 
 		// set line of scrimmage correctly for second half restart
 		if ((game_data->team_in_possession == 1 && game_data->team_1_direction == 1) || (game_data->team_in_possession == 2 && game_data->team_2_direction == 1))
