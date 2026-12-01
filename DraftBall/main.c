@@ -32,12 +32,12 @@ void HowToPlay();
 void SetupWindow()
 {
 	HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-	SMALL_RECT windowSize = { 0, 0, WINDOW_WIDTH - 1, WINDOW_HEIGHT - 1 };
-	COORD bufferSize = { WINDOW_WIDTH, WINDOW_HEIGHT };
-
-	SetConsoleWindowInfo(hConsole, 1, &windowSize);
-	SetConsoleScreenBufferSize(hConsole, bufferSize);
-
+	//SMALL_RECT windowSize = { 0, 0, WINDOW_WIDTH - 1, WINDOW_HEIGHT - 1 };
+	//COORD bufferSize = { WINDOW_WIDTH, WINDOW_HEIGHT };
+	//
+	//SetConsoleWindowInfo(hConsole, 1, &windowSize);
+	//SetConsoleScreenBufferSize(hConsole, bufferSize);
+	
 	CONSOLE_FONT_INFOEX fontInfo;
 	fontInfo.cbSize = sizeof(CONSOLE_FONT_INFOEX);
 	GetCurrentConsoleFontEx(hConsole, FALSE, &fontInfo);

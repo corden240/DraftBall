@@ -65,7 +65,7 @@
 #define ANIMATE_SPEED (50)
 #define WINDOW_WIDTH  (110)
 #define WINDOW_HEIGHT (30)
-#define WINDOW_SCALE_X (15) // change this to make a smaller screen overall
+#define WINDOW_SCALE_X (15) // change this to make a smaller screen overall 15/12/9
 #define WINDOW_SCALE_Y (WINDOW_SCALE_X * 2)
 
 #define END_ZONE_WIDTH (5)

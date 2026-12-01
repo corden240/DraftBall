@@ -11,9 +11,11 @@ int GetDirectionOfPlay(struct game_data* game_data);
 * INPUTS:      none
 * OUTPUTS:     none
 */
-void ResetScreen()
+void ResetScreen(void)
 {
-	printf("\033[H");
+	HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
+	COORD topLeft = { 0, 0 };
+	SetConsoleCursorPosition(console, topLeft);
 }
 
 /*
