@@ -290,8 +290,8 @@ void ShowTopInfo(struct game_data* game_data)
 			GetDirectionOfPlay(game_data) == 1 ? ">>" : "<<");
 		printf(buf);
 	}
-
 	SetConsoleTextAttribute(hConsole, COLOUR_BASE);
+	printf("    ");
 }
 
 /*

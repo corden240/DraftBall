@@ -268,7 +268,8 @@ void DrawCards(struct game_data* game_data, int team_to_draw, int num, bool shar
 			hand[start + i] = DrawOneCard(game_data, player_1_deck);
 		else
 			hand[start + i] = DrawOneCard(game_data, player_2_deck);
-		if ((game_data->one_player && (game_data->current_game_mode == 0 || game_data->current_game_mode == 2) && (team_to_draw != 2 || game_data->play_type != PLAY_TYPE_NORMAL || game_data->pass_play || game_data->run_play))
+		if (game_data->two_player
+			|| (game_data->one_player && (game_data->current_game_mode == 0 || game_data->current_game_mode == 2) && (team_to_draw != 2 || game_data->play_type != PLAY_TYPE_NORMAL || game_data->pass_play || game_data->run_play))
 			|| (game_data->current_game_mode == 1 && (game_data->one_player_team_controlled == team_to_draw || (game_data->play_type != PLAY_TYPE_NORMAL || game_data->pass_play || game_data->run_play))))
 			ConsoleShowGameScreen(game_data, 0, true, GAME_SPEED * 8); // show cards drawn
 	}
@@ -2710,9 +2711,11 @@ void EndOfQuarter(struct game_data* game_data)
 		game_data->kickoff_needed = true;
 
 		char buf2[256];
-		snprintf(buf2, sizeof(buf2), "The %s will receive the ball to start the second half.",(game_data->team_started_with_possession - 1) ? game_data->team_1_name : game_data->team_2_name);
-		ConsoleShowGameScreen(game_data, buf2, true, GAME_SPEED * 20);
-
+		snprintf(buf2, sizeof(buf2),
+			"The %s will receive the ball to start the second half.",
+			(game_data->team_in_possession - 1)
+			? game_data->team_1_name
+			: game_data->team_2_name);		ConsoleShowGameScreen(game_data, buf2, true, GAME_SPEED * 20);
 		ConsoleShowGameScreen(game_data, "All decks shuffled at half time ", true, GAME_SPEED * 20);
 
 		TableWeightEnableAll(player_1_deck); // shuffle all decks at half time
